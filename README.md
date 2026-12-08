@@ -49,3 +49,10 @@ TEST_ADMIN_DATABASE_URL=postgresql://postgres@localhost:5432/postgres pytest -q
 2. Set `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and a token secret (e.g. `WA_TOKEN_MAIN`) in the vault/env.
 3. Webhook URL: `https://<api-domain>/webhooks/whatsapp`, verify token as above, subscribe to `messages`.
 4. Create the channel: `{"type":"whatsapp","mode":"live","address":"<phone_number_id>","secret_ref":"WA_TOKEN_MAIN"}`.
+
+## Web app (`apps/web`)
+Next.js 15 (App Router, TypeScript). Screens: sign in / sign up, Inbox (WhatsApp + email threads, AI drafts to approve or edit, AI mode per conversation, 24-hour window with template fallback), Contacts (search, stages, add, CSV import), Pipeline (stage board, forecast, lost reasons), Settings (business profile the AI uses, auto-reply switch, channels, monthly usage). Agency users switch client workspaces from the sidebar.
+
+Security: the refresh token lives only in an httpOnly, SameSite=Strict cookie scoped to `/api/auth` (Next.js server route), with an origin check; the 15-minute access token stays in memory. Security headers (HSTS, frame deny, nosniff) on every page.
+
+Run locally: `cd apps/web && npm install && npm run dev` (API on :8000), or `docker compose up` for db + api + web.

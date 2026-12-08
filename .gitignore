@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .venv/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo

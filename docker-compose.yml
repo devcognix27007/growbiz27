@@ -25,5 +25,14 @@ services:
       DATABASE_URL: postgresql://growbiz_app:${APP_DB_PASSWORD:-app-dev-pw}@db:5432/growbiz
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-dev-pw}
     ports: ["8000:8000"]
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on: [api]
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    ports: ["3000:3000"]
 volumes:
   pgdata:
