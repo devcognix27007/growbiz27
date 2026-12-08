@@ -1,0 +1,75 @@
+# GrowBiz LLM Gateway — provider chain
+# Every provider here speaks the OpenAI-compatible /chat/completions API.
+# Order = priority. When one fails (quota exhausted, rate limit, outage, bad key),
+# the gateway automatically moves to the next and parks the failed one on cooldown.
+# To add a provider: append a block. To switch default: reorder. No code changes.
+# Free-tier model names and limits change often — edit `model` here when they do.
+#
+# PRIORITY WHEN EXHAUSTED: each request carries a priority —
+#   critical   = customer-facing (WhatsApp/email replies, live chat)
+#   normal     = user-triggered (drafting a campaign, AI insights)
+#   background = bulk jobs (lead enrichment, research, scoring)
+# A provider's `min_priority` reserves it: scarce providers are kept for
+# critical work, so when free quota runs low, background jobs pause and re-queue
+# while customer replies keep flowing.
+
+cooldown_seconds:
+  rate_limited: 60        # HTTP 429 (per-minute limit)
+  quota_exhausted: 3600   # daily / monthly quota gone
+  server_error: 120       # 5xx / timeout
+  auth_error: 86400       # bad or missing key — fix the key
+
+request_timeout_seconds: 60
+
+providers:
+  - name: groq
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    models:
+      fast: llama-3.1-8b-instant
+      smart: llama-3.3-70b-versatile
+
+  - name: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    models:
+      fast: gemini-2.0-flash
+      smart: gemini-2.5-flash
+
+  - name: cerebras
+    base_url: https://api.cerebras.ai/v1
+    api_key_env: CEREBRAS_API_KEY
+    models:
+      fast: llama3.1-8b
+      smart: llama-3.3-70b
+
+  - name: mistral
+    base_url: https://api.mistral.ai/v1
+    api_key_env: MISTRAL_API_KEY
+    models:
+      fast: mistral-small-latest
+      smart: mistral-medium-latest
+
+  - name: openrouter
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    min_priority: normal      # no bulk jobs here
+    models:
+      fast: meta-llama/llama-3.3-70b-instruct:free
+      smart: deepseek/deepseek-chat-v3-0324:free
+
+  - name: github-models
+    base_url: https://models.inference.ai.azure.com
+    api_key_env: GITHUB_MODELS_TOKEN
+    min_priority: critical    # small daily quota: kept for customer replies
+    models:
+      fast: gpt-4o-mini
+      smart: gpt-4o
+
+  # Last resort: runs on your own server, never runs out of quota.
+  - name: ollama-local
+    base_url: http://localhost:11434/v1
+    api_key_env: ""          # no key needed
+    models:
+      fast: llama3.2
+      smart: qwen2.5:14b

@@ -1,0 +1,7 @@
+fastapi
+httpx
+pyyaml
+pydantic
+pytest
+pytest-asyncio
+respx
