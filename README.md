@@ -8,6 +8,7 @@ AI-first, multi-tenant Sales, Marketing and Growth SaaS. Phase 1 wedge: Indian m
 | Blueprint (PRD, SRS, architecture, DB, roadmap) | `docs/BLUEPRINT.md`, `docs/GrowBiz-Blueprint.pdf` |
 | LLM Gateway: many free LLMs, auto-switch when exhausted, priority reservation | `services/api/app/llm/` |
 | Phase 0 foundation: sign-up/login, lockout, rotating refresh tokens, companies + agencies, client workspaces, 5 roles, invitations, audit log, usage meter, Postgres row-level security | `services/api/app/` |
+| CRM: companies, contacts (lead to customer), export-style pipeline, deals board with forecast, notes and tasks, custom fields, CSV import with duplicate check, Indian phone normalisation | `services/api/app/modules/crm/` |
 | CI: lint, tests (incl. tenant isolation), code + dependency security scans | `.github/workflows/ci.yml` |
 
 ## Run locally
@@ -34,3 +35,6 @@ TEST_ADMIN_DATABASE_URL=postgresql://postgres@localhost:5432/postgres pytest -q
 `GET /workspaces/{id}` · `PUT /workspaces/{id}/settings` · `POST /workspaces/{id}/clients` ·
 `GET|PATCH|DELETE /workspaces/{id}/members[/{user_id}]` · `POST /workspaces/{id}/invitations` · `POST /invitations/accept` ·
 `GET /workspaces/{id}/audit` · `GET /workspaces/{id}/usage` · `GET /llm/status` · `GET /health`
+
+## API (CRM) — under `/workspaces/{id}/crm`
+`/companies` · `/contacts` (search, lifecycle, tag filters) · `/pipelines` · `/deals` · `/deals/board` · `/activities` · `/tasks` · `/fields` · `/import/contacts` (CSV)
