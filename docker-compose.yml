@@ -1,0 +1,29 @@
+# Local development: docker compose up --build  ->  API on http://localhost:8000/docs
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: growbiz_owner
+      POSTGRES_PASSWORD: owner-dev-pw
+      POSTGRES_DB: growbiz
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U growbiz_owner -d growbiz"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  api:
+    build: ./services/api
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: .env
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://growbiz_owner:owner-dev-pw@db:5432/growbiz
+      DATABASE_URL: postgresql://growbiz_app:${APP_DB_PASSWORD:-app-dev-pw}@db:5432/growbiz
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-dev-pw}
+    ports: ["8000:8000"]
+volumes:
+  pgdata:

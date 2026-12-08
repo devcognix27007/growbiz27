@@ -2,15 +2,35 @@
 
 AI-first, multi-tenant Sales, Marketing and Growth SaaS. Phase 1 wedge: Indian manufacturers and exporters selling over WhatsApp and email.
 
-- `docs/BLUEPRINT.md` — discovery, PRD, SRS, architecture, data model, roadmap.
-- `services/api/app/llm/` — LLM Gateway: many free LLMs, automatic switching when one is exhausted, priority reservation.
+## What's built
+| Area | Status |
+|---|---|
+| Blueprint (PRD, SRS, architecture, DB, roadmap) | `docs/BLUEPRINT.md`, `docs/GrowBiz-Blueprint.pdf` |
+| LLM Gateway: many free LLMs, auto-switch when exhausted, priority reservation | `services/api/app/llm/` |
+| Phase 0 foundation: sign-up/login, lockout, rotating refresh tokens, companies + agencies, client workspaces, 5 roles, invitations, audit log, usage meter, Postgres row-level security | `services/api/app/` |
+| CI: lint, tests (incl. tenant isolation), code + dependency security scans | `.github/workflows/ci.yml` |
 
-## Run the gateway tests
+## Run locally
 ```bash
-cd services/api
-pip install -r requirements.txt
-pytest -q
+cp .env.example .env          # set JWT_SECRET (and any free LLM keys)
+docker compose up --build     # API docs at http://localhost:8000/docs
 ```
 
-## Configure LLM keys
-Copy `.env.example` to `.env` and add whichever free keys you have. Providers without a key are skipped automatically. Reorder or add providers in `services/api/app/llm/providers.yaml`.
+## Tests
+```bash
+cd services/api
+pip install -r requirements-dev.txt
+TEST_ADMIN_DATABASE_URL=postgresql://postgres@localhost:5432/postgres pytest -q
+```
+
+## Architecture rules
+- Every workspace-scoped table has `workspace_id` + `FORCE ROW LEVEL SECURITY`; the API connects as a non-owner role and scopes each transaction with `db.tenant_tx(workspace_id)`.
+- Modules live in `services/api/app/modules/<name>` and are enabled in `app/modules/__init__.py`. They talk via `app.core.events`, never each other's tables.
+- Permissions are registered per module in `app.core.permissions`.
+- LLM providers are configured in `providers.yaml`; reorder or add without code changes.
+
+## API (Phase 0)
+`POST /auth/register` · `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout` · `GET /auth/me` ·
+`GET /workspaces/{id}` · `PUT /workspaces/{id}/settings` · `POST /workspaces/{id}/clients` ·
+`GET|PATCH|DELETE /workspaces/{id}/members[/{user_id}]` · `POST /workspaces/{id}/invitations` · `POST /invitations/accept` ·
+`GET /workspaces/{id}/audit` · `GET /workspaces/{id}/usage` · `GET /llm/status` · `GET /health`
