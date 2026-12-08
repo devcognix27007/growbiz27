@@ -56,3 +56,11 @@ Next.js 15 (App Router, TypeScript). Screens: sign in / sign up, Inbox (WhatsApp
 Security: the refresh token lives only in an httpOnly, SameSite=Strict cookie scoped to `/api/auth` (Next.js server route), with an origin check; the 15-minute access token stays in memory. Security headers (HSTS, frame deny, nosniff) on every page.
 
 Run locally: `cd apps/web && npm install && npm run dev` (API on :8000), or `docker compose up` for db + api + web.
+
+## Lead discovery and enrichment (`app/modules/leads`)
+- Ideal customer profile per workspace (keywords, countries, buyer types, exclusions) drives an explainable 0-100 fit score; every point has a reason.
+- Searches run on the worker across free search sources with automatic fallback (SearXNG self-hosted, Brave, Serper, Tavily). Marketplaces, directories and social networks are skipped; companies already in leads or CRM are not rediscovered.
+- Enrichment reads only the company's own public website: homepage, English version for multilingual sites, contact and imprint pages. It extracts business emails (incl. obfuscated "info (at) x.de"), phones, WhatsApp links and company social profiles, keeps the source URL of each detail, guesses the country from phone codes or the domain, and adds an AI summary at background priority (deferred and re-queued when free AI capacity is low).
+- Safety: SSRF protection (public IPs only, re-checked on every redirect), robots.txt respected, size and time limits, honest User-Agent.
+- "Add to CRM" creates the company and its contacts with `whatsapp_opt_in=false`, so outreach still needs consent.
+- Durable job queue (`app/core/jobs.py`, `python -m app.worker`): priority critical > normal > background, retries with backoff, deferral without using attempts. Inbox auto-replies now run on it at critical priority.

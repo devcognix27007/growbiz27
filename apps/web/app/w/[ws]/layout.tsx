@@ -5,7 +5,7 @@ import { useParams, usePathname, useRouter } from "next/navigation";
 import { api, logout } from "@/lib/api";
 import { Me, Ws, WsCtx } from "@/lib/workspace";
 
-const NAV = [["inbox", "Inbox"], ["contacts", "Contacts"], ["pipeline", "Pipeline"], ["settings", "Settings"]];
+const NAV = [["inbox", "Inbox"], ["leads", "Find buyers"], ["contacts", "Contacts"], ["pipeline", "Pipeline"], ["settings", "Settings"]];
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const { ws: wsId } = useParams<{ ws: string }>();

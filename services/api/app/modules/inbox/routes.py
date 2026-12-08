@@ -3,7 +3,6 @@ communication policy (opt-in/opt-out, WhatsApp 24-hour window), AI reply drafts 
 human approval, and an optional auto-reply mode gated by an admin switch."""
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import hmac
 import logging
@@ -16,7 +15,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 
-from app.core import audit, db, events, permissions
+from app.core import audit, db, events, jobs, permissions
 from app.core.deps import WorkspaceAccess, client_ip, resolve_role, workspace_access
 from app.core.security import new_opaque_token, sha256
 from app.llm.gateway import AllProvidersFailed, DeferToQueue
@@ -32,12 +31,9 @@ permissions.register("inbox.configure", "admin")
 router = APIRouter(tags=["inbox"])
 WA_WINDOW = timedelta(hours=24)
 STOP_WORDS = {"stop", "unsubscribe", "opt out", "optout", "band karo"}
-_app = None  # set in setup_module, used by background auto-replies
 
 
 def setup_module(app) -> None:
-    global _app
-    _app = app
     events.subscribe("inbox.message.received", _maybe_auto_reply)
 
 
@@ -377,19 +373,21 @@ async def auto_reply(workspace_id: UUID, conversation_id: UUID, llm) -> dict[str
 
 
 async def _maybe_auto_reply(_event: str, payload: dict[str, Any]) -> None:
-    if _app is None or payload.get("opted_out"):
+    if payload.get("opted_out"):
         return
+    # Customer replies are critical priority on the durable job queue (worker process).
+    await jobs.enqueue(payload["workspace_id"], "inbox.auto_reply", {"conversation_id": payload["conversation_id"]},
+                       priority="critical", max_attempts=3)
 
-    async def run():
-        try:
-            await auto_reply(UUID(payload["workspace_id"]), UUID(payload["conversation_id"]), _app.state.llm)
-        except Exception:  # never let a background reply crash anything
-            log.exception("auto-reply failed")
 
-    if os.environ.get("GROWBIZ_SYNC_EVENTS") == "1":
-        await run()
-    else:
-        asyncio.create_task(run())  # noqa: RUF006 - fire and forget; moves to the worker queue later
+async def _auto_reply_job(workspace_id: UUID, payload: dict[str, Any], ctx) -> None:
+    try:
+        await auto_reply(workspace_id, UUID(payload["conversation_id"]), ctx.llm)
+    except HTTPException as e:  # AI unavailable: retried by the queue
+        raise RuntimeError(e.detail) from None
+
+
+jobs.register("inbox.auto_reply", _auto_reply_job)
 
 
 # ============================================================================ inbound

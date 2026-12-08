@@ -46,6 +46,8 @@ async def client(database):
 
     await db.connect(database)
     app.state.llm = LLMGateway.from_yaml(get_settings().llm_providers_file)
+    from app.core import jobs
+    jobs.set_llm_source(lambda: app.state.llm)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
         yield c
     await db.close()

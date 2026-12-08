@@ -1,0 +1,9 @@
+# Self-hosted SearXNG for GrowBiz lead discovery (free, no API key).
+# Generate a fresh secret_key per environment: openssl rand -hex 32 (set via SEARXNG_SECRET env).
+use_default_settings: true
+server:
+  limiter: false          # internal service, not exposed publicly
+  image_proxy: false
+search:
+  safe_search: 0
+  formats: [html, json]   # GrowBiz reads the JSON API

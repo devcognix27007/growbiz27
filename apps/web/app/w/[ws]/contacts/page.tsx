@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api, when } from "@/lib/api";
 import { can, useWs } from "@/lib/workspace";
 import Modal from "@/components/Modal";
@@ -9,7 +10,8 @@ const STAGES = ["lead", "prospect", "customer", "partner", "lost"];
 export default function Contacts() {
   const { ws } = useWs();
   const base = `/workspaces/${ws.id}/crm`;
-  const [q, setQ] = useState("");
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get("q") || "");
   const [life, setLife] = useState("");
   const [data, setData] = useState<{ total: number; items: any[] }>({ total: 0, items: [] });
   const [adding, setAdding] = useState(false);

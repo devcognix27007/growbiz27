@@ -24,7 +24,24 @@ services:
       MIGRATION_DATABASE_URL: postgresql://growbiz_owner:owner-dev-pw@db:5432/growbiz
       DATABASE_URL: postgresql://growbiz_app:${APP_DB_PASSWORD:-app-dev-pw}@db:5432/growbiz
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-dev-pw}
+      SEARXNG_URL: http://searxng:8080
     ports: ["8000:8000"]
+  worker:
+    build: ./services/api
+    command: python -m app.worker
+    depends_on:
+      db: { condition: service_healthy }
+      api: { condition: service_started }  # api runs migrations on start
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://growbiz_app:${APP_DB_PASSWORD:-app-dev-pw}@db:5432/growbiz
+      SEARXNG_URL: http://searxng:8080
+  searxng:
+    image: searxng/searxng:latest
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-change-me-dev-only}
+    volumes:
+      - ./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro
   web:
     build:
       context: ./apps/web

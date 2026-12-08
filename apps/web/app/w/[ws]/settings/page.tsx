@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { can, useWs } from "@/lib/workspace";
 
-const METERS: Record<string, string> = { messages: "Messages sent", llm_tokens: "AI tokens" };
+const METERS: Record<string, string> = { messages: "Messages sent", llm_tokens: "AI tokens", lead_searches: "Lead searches", enrichments: "Companies enriched" };
 
 export default function Settings() {
   const { ws, reload } = useWs();

@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import modules
-from app.core import db
+from app.core import db, jobs
 from app.core.config import get_settings
 from app.llm.gateway import LLMGateway
 
@@ -14,6 +14,7 @@ async def lifespan(app: FastAPI):
     s = get_settings()
     await db.connect(s.database_url)
     app.state.llm = LLMGateway.from_yaml(s.llm_providers_file)
+    jobs.set_llm_source(lambda: app.state.llm)  # inline job runs (GROWBIZ_SYNC_EVENTS=1)
     yield
     await db.close()
 
